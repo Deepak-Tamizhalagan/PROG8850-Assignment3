@@ -63,7 +63,7 @@ jobs:
 
       - name: Run ETL on fixture CSV
         env:
-          CSV_PATH: tests/fixtures/311_sample.csv
+          CSV_PATH: data/311_2023_01.csv
         run: python etl/etl.py
 
       - name: Start Flask app
