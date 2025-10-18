@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: rootpass
+          MYSQL_DATABASE: nyc311
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -prootpass || exit 1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: nyc311
+      DB_USER: root
+      DB_PASSWORD: rootpass
+      MYSQL_PWD: rootpass
+      BASE_URL: http://127.0.0.1:5000
+      BROWSER: chrome
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mysql-client
+
+      - name: Install Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Install Python deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Wait for MySQL & apply schema
+        run: |
+          for i in {1..30}; do
+            mysql -h 127.0.0.1 -uroot -prootpass -e "SELECT 1" && break || sleep 2
+          done
+          mysql -h 127.0.0.1 -uroot -prootpass nyc311 < db/schema.sql
+
+      - name: Run ETL on fixture CSV
+        env:
+          CSV_PATH: tests/fixtures/311_sample.csv
+        run: python etl/etl.py
+
+      - name: Start Flask app
+        env:
+          FLASK_APP: app.main:app
+        run: |
+          python -m flask --app app.main:app run --host 0.0.0.0 --port 5000 &
+          sleep 3
+
+      - name: Run Selenium tests
+        run: pytest -q

@@ -2,5 +2,8 @@ Flask
 pymysql
 SQLAlchemy
 pandas
-selenium
 webdriver-manager
+pytest
+selenium>=4.10
+pytest-html
+

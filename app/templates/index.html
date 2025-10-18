@@ -1,1 +1,87 @@
-<!-- HTML template placeholder -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>NYC311 Search</title>
+  <style>
+    body{font-family:system-ui,Arial,sans-serif;margin:24px}
+    form{display:grid;grid-template-columns:repeat(4,minmax(200px,1fr));gap:12px;align-items:end}
+    table{border-collapse:collapse;margin-top:16px;width:100%}
+    th,td{border:1px solid #ddd;padding:8px 10px;text-align:left}
+    th{background:#f5f5f5}
+    .pager{margin-top:12px;display:flex;gap:8px}
+  </style>
+</head>
+<body>
+  <h1>NYC311 Search</h1>
+
+  <form method="get" action="/search">
+    <div>
+      <label>Start date</label><br/>
+      <input name="start" type="date" value="{{ request.args.get('start','2023-01-01') }}">
+    </div>
+    <div>
+      <label>End date</label><br/>
+      <input name="end" type="date" value="{{ request.args.get('end','2023-01-31') }}">
+    </div>
+    <div>
+      <label>Borough</label><br/>
+      <select name="borough">
+        <option value="">Any</option>
+        {% for b in boroughs %}
+          <option value="{{ b.borough }}" {{ 'selected' if request.args.get('borough')==b.borough else '' }}>
+            {{ b.borough or 'UNKNOWN' }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label>Complaint type</label><br/>
+      <select name="ctype">
+        <option value="">Any</option>
+        {% for c in ctypes %}
+          <option value="{{ c.complaint_type }}" {{ 'selected' if request.args.get('ctype')==c.complaint_type else '' }}>
+            {{ c.complaint_type }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="grid-column:1/-1">
+      <button type="submit">Search</button>
+      <a href="/aggregate" style="margin-left:8px">Complaints per Borough</a>
+    </div>
+  </form>
+
+  {% if rows is defined %}
+    <p><strong>{{ total }}</strong> results</p>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th><th>Created</th><th>Borough</th><th>Complaint</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td>{{ r.id }}</td>
+            <td>{{ r.created_date }}</td>
+            <td>{{ r.borough or 'UNKNOWN' }}</td>
+            <td>{{ r.complaint_type }}</td>
+            <td>{{ r.status }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="pager">
+      {% if page > 1 %}
+        <a href="{{ url_for('search') }}?{{ qs_no_page }}&page={{ page-1 }}">Prev</a>
+      {% endif %}
+      <span>Page {{ page }} of {{ pages }}</span>
+      {% if page < pages %}
+        <a href="{{ url_for('search') }}?{{ qs_no_page }}&page={{ page+1 }}">Next</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</body>
+</html>

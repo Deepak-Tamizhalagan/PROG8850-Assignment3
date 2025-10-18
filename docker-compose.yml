@@ -1,18 +1,26 @@
-version: '3.9'
+version: "3.9"
+
 services:
   db:
     image: mysql:8.0
     environment:
-      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     ports:
       - "3306:3306"
     volumes:
       - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+
   app:
     build: .
     ports:
       - "5000:5000"
     volumes:
-      - .:/app
+      - ./app:/app
+      - ./etl:/etl
+      - ./data:/data
+      - ./tests:/tests
     depends_on:
       - db
